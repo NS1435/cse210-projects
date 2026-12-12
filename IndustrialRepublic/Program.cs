@@ -1,222 +1,635 @@
 ﻿using System;
 
+// Main class for Industrial Republic.
+// Handles user interaction, menus, campaign messages,
+// and initialization of the starting economy.
+
 class Program
 {
+    // Entry point of the program.
     static void Main(string[] args)
     {
-        Economy economy = CreateStartingEconomy();
+        // Create the starting economy and display the introduction.
+        Economy economy = CreateEconomy();
+        ShowIntroduction();
+
+        // Controls whether the main menu continues running.
         bool running = true;
 
         while (running)
         {
-            Console.WriteLine();
-            Console.WriteLine("========================================");
-            Console.WriteLine("          INDUSTRIAL REPUBLIC");
-            Console.WriteLine("       United States of America");
-            Console.WriteLine("========================================");
+            ClearScreen();
+            DisplayMenu(economy);
 
-            Console.WriteLine(economy.GetDateString());
-            Console.WriteLine($"Treasury: ${economy.GetFunds():N2}");
-            Console.WriteLine();
-
-            Console.WriteLine("1. View National Economy");
-            Console.WriteLine("2. View States and Industries");
-            Console.WriteLine("3. View Commodities");
-            Console.WriteLine("4. Advance One Month");
-            Console.WriteLine("5. Advance One Year");
-            Console.WriteLine("6. Upgrade Industry");
-            Console.WriteLine("7. Construct Industry");
-            Console.WriteLine("8. Save Game");
-            Console.WriteLine("9. Load Game");
-            Console.WriteLine("0. Quit");
-            Console.WriteLine();
-
+            // Receive the player's menu selection.
+            // The ?? operator provides an empty string
+            // if Console.ReadLine returns null.
             Console.Write("Select an option: ");
-
             string choice = Console.ReadLine() ?? "";
 
-            Console.WriteLine();
+            ClearScreen();
 
+            // Perform the action selected by the player.
             switch (choice)
             {
                 case "1":
-                    Console.WriteLine(economy.GetEconomyReport());
+                    Console.WriteLine(economy.GetMarketReport());
                     break;
 
                 case "2":
-                    Console.WriteLine(economy.GetStatesReport());
+                    ViewRegions(economy);
                     break;
 
                 case "3":
-                    Console.WriteLine(economy.GetGoodsReport());
+                    Construct(economy);
                     break;
 
                 case "4":
-                    Console.WriteLine(economy.SimulateMonth());
+                    Upgrade(economy);
                     break;
 
                 case "5":
-                    for (int i = 0; i < 12; i++)
-                    {
-                        Console.WriteLine(economy.SimulateMonth());
-                    }
+                    AdvanceTime(economy);
                     break;
 
                 case "6":
-                    UpgradeIndustry(economy);
+                    // Save the current campaign to a text file.
+                    Console.WriteLine(
+                        economy.Save("campaign_save.txt"));
                     break;
 
                 case "7":
-                    ConstructIndustry(economy);
+                    // Restore a previously saved campaign.
+                    Console.WriteLine(
+                        economy.Load("campaign_save.txt"));
                     break;
 
                 case "8":
-                    Console.WriteLine(economy.Save("savegame.txt"));
-                    break;
+                    // Ask for confirmation before replacing
+                    // the current campaign with a new economy.
+                    Console.Write("Start a new game? (y/n): ");
+                    string answer = Console.ReadLine() ?? "";
 
-                case "9":
-                    Console.WriteLine(economy.Load("savegame.txt"));
+                    // ToLower allows either uppercase or lowercase Y.
+                    if (answer.ToLower() == "y")
+                    {
+                        economy = CreateEconomy();
+                        ShowIntroduction();
+
+                        // Return directly to the beginning
+                        // of the main menu loop.
+                        continue;
+                    }
+
                     break;
 
                 case "0":
+                    // End the main menu loop and exit the program.
                     running = false;
+                    Console.WriteLine("Thank you for playing!");
                     break;
 
                 default:
-                    Console.WriteLine("Invalid option. Please try again.");
+                    // Handle unrecognized menu selections.
+                    Console.WriteLine("Invalid choice.");
                     break;
+            }
+
+            // Allow the player to read the results before
+            // returning to the main menu.
+            if (running)
+            {
+                Pause();
+            }
+        }
+    }
+
+    // Displays the national dashboard and available menu options.
+    static void DisplayMenu(Economy economy)
+    {
+        DisplayTitle();
+
+        // Economy provides the current national statistics.
+        Console.WriteLine(economy.GetDashboard());
+
+        Console.WriteLine("1. View Market");
+        Console.WriteLine("2. View Regions");
+        Console.WriteLine("3. Construct Industry");
+        Console.WriteLine("4. Upgrade Industry");
+        Console.WriteLine("5. Advance Time");
+        Console.WriteLine("6. Save Game");
+        Console.WriteLine("7. Load Game");
+        Console.WriteLine("8. New Game");
+        Console.WriteLine("0. Quit");
+
+        Console.WriteLine();
+    }
+
+    // Displays the title used throughout the program.
+    static void DisplayTitle()
+    {
+        Console.WriteLine("==========================================");
+        Console.WriteLine("           INDUSTRIAL REPUBLIC");
+        Console.WriteLine("==========================================");
+        Console.WriteLine();
+    }
+
+    // Introduces the historical setting and campaign objectives.
+    // Displayed when the program starts or a new game is created.
+    static void ShowIntroduction()
+    {
+        ClearScreen();
+        DisplayTitle();
+
+        Console.WriteLine("United States of America, 1836");
+        Console.WriteLine();
+
+        Console.WriteLine("The Industrial Revolution is transforming");
+        Console.WriteLine("the American economy.");
+        Console.WriteLine();
+
+        Console.WriteLine("As the nation's economic administrator,");
+        Console.WriteLine("you must develop agriculture, mining,");
+        Console.WriteLine("and manufacturing to improve national");
+        Console.WriteLine("prosperity.");
+        Console.WriteLine();
+
+        // Explain the conditions required to win the campaign.
+        Console.WriteLine("YOUR OBJECTIVES");
+        Console.WriteLine();
+
+        Console.WriteLine("  - Achieve a standard of living of 80.");
+        Console.WriteLine("  - Accumulate $100,000 in the treasury.");
+        Console.WriteLine("  - Maintain positive monthly profits.");
+        Console.WriteLine("  - Complete these objectives by 1856.");
+        Console.WriteLine();
+
+        // Warn the player about the possibility of bankruptcy.
+        Console.WriteLine("Manage your resources carefully.");
+        Console.WriteLine("Poor investments may lead to bankruptcy.");
+        Console.WriteLine();
+
+        Console.WriteLine("==========================================");
+
+        Console.Write("Press Enter to begin...");
+        Console.ReadLine();
+    }
+
+    // Allows the player to select and examine a geographical region.
+    static void ViewRegions(Economy economy)
+    {
+        Console.WriteLine(economy.GetRegionsMenu());
+
+        int region = ReadNumber("Select region (0 to cancel): ");
+
+        // Zero returns the player to the main menu.
+        if (region == 0)
+        {
+            return;
+        }
+
+        // Subtract one because menu numbering starts at one,
+        // while list indexing starts at zero.
+        Console.WriteLine(economy.GetRegionReport(region - 1));
+    }
+
+    // Allows the player to construct an industry in a region.
+    static void Construct(Economy economy)
+    {
+        // First, select the geographical region.
+        Console.WriteLine(economy.GetRegionsMenu());
+
+        int region = ReadNumber("Select region (0 to cancel): ");
+
+        if (region == 0)
+        {
+            return;
+        }
+
+        // Display regional information to help the player
+        // determine which industries can be constructed.
+        Console.WriteLine(economy.GetRegionReport(region - 1));
+
+        // Display available industries and their construction costs.
+        Console.WriteLine(economy.GetBuildMenu());
+
+        int industry = ReadNumber("Select industry (0 to cancel): ");
+
+        if (industry == 0)
+        {
+            return;
+        }
+
+        // Economy checks regional capacity and available funds.
+        // Program only receives and displays the result.
+        string result = economy.Construct(region - 1, industry - 1);
+
+        Console.WriteLine(result);
+    }
+
+    // Allows the player to upgrade an existing industry.
+    static void Upgrade(Economy economy)
+    {
+        // Display all industries and their upgrade costs.
+        Console.WriteLine(economy.GetIndustryMenu());
+
+        int industry = ReadNumber("Select industry (0 to cancel): ");
+
+        if (industry == 0)
+        {
+            return;
+        }
+
+        // Economy determines whether the upgrade is possible.
+        string result = economy.Upgrade(industry - 1);
+
+        Console.WriteLine(result);
+    }
+
+    // Allows the player to advance the economic simulation.
+    static void AdvanceTime(Economy economy)
+    {
+        // Prevent time from advancing after campaign failure.
+        if (economy.HasLost())
+        {
+            Console.WriteLine(
+                "Campaign failed. Load or start a new game.");
+
+            return;
+        }
+
+        // Allow the player to simulate between one and twelve months.
+        int months = ReadNumber("Months to advance (1-12): ");
+
+        // Validate the requested number of months.
+        if (months < 1 || months > 12)
+        {
+            Console.WriteLine(
+                "Please enter a number between 1 and 12.");
+
+            return;
+        }
+
+        // Record whether victory was achieved before advancing time.
+        // This prevents the victory screen from appearing repeatedly.
+        bool previouslyWon = economy.HasWon();
+
+        // Simulate each requested month individually.
+        for (int i = 0; i < months; i++)
+        {
+            // Economy performs the monthly economic calculations.
+            string result = economy.SimulateMonth();
+
+            Console.WriteLine(result);
+
+            // Stop advancing time if the campaign fails.
+            if (economy.HasLost())
+            {
+                break;
+            }
+
+            // Stop advancing time when victory is first achieved.
+            if (economy.HasWon() && !previouslyWon)
+            {
+                break;
             }
         }
 
-        Console.WriteLine("Thank you for playing Industrial Republic.");
-    }
-
-    // ========================================
-    // UPGRADE INDUSTRY MENU
-    // ========================================
-
-    static void UpgradeIndustry(Economy economy)
-    {
-        Console.WriteLine("Available Industries:");
-        Console.WriteLine(economy.GetIndustryListReport());
-
-        Console.Write("Industry number to upgrade (0 to cancel): ");
-
-        if (!int.TryParse(Console.ReadLine(), out int number))
-        {
-            Console.WriteLine("Invalid input.");
-            return;
-        }
-
-        if (number == 0)
-        {
-            Console.WriteLine("Upgrade cancelled.");
-            return;
-        }
-
-        Console.WriteLine(economy.UpgradeIndustry(number - 1));
-    }
-
-    // ========================================
-    // CONSTRUCT INDUSTRY MENU
-    // ========================================
-
-    static void ConstructIndustry(Economy economy)
-    {
-        Console.WriteLine("Available States:");
-        Console.WriteLine(economy.GetStatesMenu());
-
-        Console.Write("State number (0 to cancel): ");
-
-        if (!int.TryParse(Console.ReadLine(), out int stateNumber))
-        {
-            Console.WriteLine("Invalid input.");
-            return;
-        }
-
-        if (stateNumber == 0)
-        {
-            Console.WriteLine("Construction cancelled.");
-            return;
-        }
-
         Console.WriteLine();
-        Console.WriteLine("Available Industries:");
-        Console.WriteLine(economy.GetBuildMenu());
 
-        Console.Write("Industry type number (0 to cancel): ");
-
-        if (!int.TryParse(Console.ReadLine(), out int typeNumber))
+        // Display the appropriate campaign results.
+        if (economy.HasLost())
         {
-            Console.WriteLine("Invalid input.");
-            return;
+            ShowCampaignResults(economy);
         }
-
-        if (typeNumber == 0)
+        else if (economy.HasWon() && !previouslyWon)
         {
-            Console.WriteLine("Construction cancelled.");
-            return;
+            ShowCampaignResults(economy);
         }
-
-        Console.WriteLine(
-            economy.ConstructIndustry(stateNumber - 1, typeNumber - 1));
+        else
+        {
+            // Display updated statistics if the campaign continues.
+            Console.WriteLine(economy.GetDashboard());
+        }
     }
 
-    // ========================================
-    // STARTING WORLD
-    // ========================================
-
-    static Economy CreateStartingEconomy()
+    // Displays the final results when the campaign is won or lost.
+    static void ShowCampaignResults(Economy economy)
     {
-        Economy economy = new Economy(50000m, 1836);
+        Console.WriteLine();
+        Console.WriteLine("==========================================");
 
-        // Create national commodities.
+        // Bankruptcy takes priority over other campaign outcomes.
+        if (economy.IsBankrupt())
+        {
+            Console.WriteLine("           NATIONAL BANKRUPTCY");
+            Console.WriteLine("==========================================");
+            Console.WriteLine();
 
-        economy.AddGood(new Good("Wheat", 10m));
-        economy.AddGood(new Good("Cotton", 15m));
-        economy.AddGood(new Good("Iron", 20m));
-        economy.AddGood(new Good("Coal", 15m));
-        economy.AddGood(new Good("Clothes", 40m));
+            Console.WriteLine("The national treasury has been exhausted.");
+            Console.WriteLine("Your economy can no longer support its");
+            Console.WriteLine("industrial operating expenses.");
+        }
+        else if (economy.HasWon())
+        {
+            // Display the victory message.
+            Console.WriteLine("     INDUSTRIAL PROSPERITY ACHIEVED");
+            Console.WriteLine("==========================================");
+            Console.WriteLine();
 
-        // Create Pennsylvania.
+            Console.WriteLine("Congratulations!");
+            Console.WriteLine();
 
-        State pennsylvania = new State("Pennsylvania");
+            Console.WriteLine("You have successfully industrialized");
+            Console.WriteLine("the American economy and achieved");
+            Console.WriteLine("all national objectives.");
+        }
+        else
+        {
+            // Display the deadline failure message.
+            Console.WriteLine("        CAMPAIGN DEADLINE REACHED");
+            Console.WriteLine("==========================================");
+            Console.WriteLine();
 
-        pennsylvania.AddIndustry(
-            new Mine("Iron Mine", 1, 400m, 50, "Iron"));
+            Console.WriteLine("The year is 1856.");
+            Console.WriteLine();
 
-        pennsylvania.AddIndustry(
-            new Mine("Coal Mine", 1, 300m, 80, "Coal"));
+            Console.WriteLine("The national economic objectives were");
+            Console.WriteLine("not completed within the allotted time.");
+        }
 
-        // Create Massachusetts.
+        // Display the final national economic statistics.
+        Console.WriteLine();
+        Console.WriteLine("FINAL CAMPAIGN RESULTS");
+        Console.WriteLine("------------------------------------------");
 
-        State massachusetts = new State("Massachusetts");
+        Console.WriteLine(economy.GetDashboard());
 
-        massachusetts.AddIndustry(
-            new Factory("Textile Mill", 1, 300m, 50,
-                "Cotton", 100, "Clothes"));
+        Console.WriteLine("==========================================");
 
-        // Create Georgia.
+        // Failed campaigns cannot continue.
+        // Successful campaigns may continue beyond the objectives.
+        if (economy.HasLost())
+        {
+            Console.WriteLine(
+                "Load a saved campaign or start a new game.");
+        }
+        else
+        {
+            Console.WriteLine(
+                "You may continue developing your economy.");
+        }
 
-        State georgia = new State("Georgia");
+        Console.WriteLine("==========================================");
+    }
 
-        georgia.AddIndustry(
-            new Farm("Cotton Farm", 1, 500m, 100, "Cotton"));
+    // Receives and validates numerical input from the player.
+    static int ReadNumber(string prompt)
+    {
+        Console.Write(prompt);
 
-        // Create Illinois.
+        string input = Console.ReadLine() ?? "";
 
-        State illinois = new State("Illinois");
+        int number;
 
-        illinois.AddIndustry(
-            new Farm("Wheat Farm", 1, 400m, 100, "Wheat"));
+        // TryParse attempts to convert text into an integer
+        // without throwing an exception if the input is invalid.
+        if (int.TryParse(input, out number))
+        {
+            return number;
+        }
+        else
+        {
+            // Return an invalid selection when conversion fails.
+            return -1;
+        }
+    }
 
-        // Add states to the national economy.
+    // Pauses the program so the player can read the displayed results.
+    static void Pause()
+    {
+        Console.WriteLine();
+        Console.Write("Press Enter to continue...");
+        Console.ReadLine();
+    }
 
-        economy.AddState(pennsylvania);
-        economy.AddState(massachusetts);
-        economy.AddState(georgia);
-        economy.AddState(illinois);
+    // Clears the console when running interactively.
+    static void ClearScreen()
+    {
+        // Avoid clearing the console when output is redirected.
+        if (!Console.IsOutputRedirected)
+        {
+            Console.Clear();
+        }
+    }
+
+    // Creates the complete starting economy.
+    // Each region is initialized in a separate method
+    // to keep the initialization process organized.
+    static Economy CreateEconomy()
+    {
+        Economy economy = new Economy();
+
+        CreateNewEngland(economy);
+        CreateMiddleStates(economy);
+        CreateChesapeake(economy);
+        CreateSouthAtlantic(economy);
+        CreateOldNorthwest(economy);
+        CreateTransAppalachia(economy);
+        CreateOldSouthwest(economy);
+        CreateWesternTerritories(economy);
 
         return economy;
+    }
+
+    // ---------------------------------------------------------
+    // GEOGRAPHICAL AND ECONOMIC INITIALIZATION
+    // ---------------------------------------------------------
+    //
+    // Each region contains individual states and territories.
+    //
+    // State constructor arguments:
+    // Name, Population, Wheat, Cotton, Iron, Coal
+    //
+    // Resource values are simplified ratings used to determine
+    // regional industrial capacity.
+    //
+    // States provide geographical information, while regions
+    // manage industrial development.
+    //
+    // Starting industries represent existing economic activity
+    // and are included without charging construction costs.
+
+    // Creates the New England region.
+    static void CreateNewEngland(Economy economy)
+    {
+        Region region = new Region("New England");
+
+        region.AddState(
+            new State("Maine", 450000, 15, 0, 10, 0));
+
+        region.AddState(
+            new State("New Hampshire", 280000, 10, 0, 15, 0));
+
+        region.AddState(
+            new State("Vermont", 280000, 25, 0, 15, 0));
+
+        region.AddState(
+            new State("Massachusetts", 650000, 10, 0, 5, 0));
+
+        region.AddState(
+            new State("Rhode Island", 100000, 5, 0, 0, 0));
+
+        region.AddState(
+            new State("Connecticut", 300000, 15, 0, 15, 0));
+
+        // New England begins with a textile manufacturing industry.
+        region.AddIndustry(
+            economy.CreateIndustry("Textile Mill", 1));
+
+        economy.AddRegion(region);
+    }
+
+    // Creates the Middle States region.
+    static void CreateMiddleStates(Economy economy)
+    {
+        Region region = new Region("Middle States");
+
+        region.AddState(
+            new State("New York", 2100000, 80, 0, 30, 5));
+
+        region.AddState(
+            new State("New Jersey", 350000, 25, 0, 25, 5));
+
+        region.AddState(
+            new State("Pennsylvania", 1500000, 40, 0, 85, 100));
+
+        region.AddState(
+            new State("Delaware", 75000, 15, 0, 0, 0));
+
+        // The Middle States begin with iron and coal mining.
+        region.AddIndustry(
+            economy.CreateIndustry("Iron Mine", 1));
+
+        region.AddIndustry(
+            economy.CreateIndustry("Coal Mine", 1));
+
+        economy.AddRegion(region);
+    }
+
+    // Creates the Chesapeake region.
+    static void CreateChesapeake(Economy economy)
+    {
+        Region region = new Region("Chesapeake");
+
+        region.AddState(
+            new State("Maryland", 450000, 40, 0, 25, 30));
+
+        region.AddState(
+            new State("Virginia", 1300000, 70, 25, 45, 60));
+
+        // This region begins without industries.
+        economy.AddRegion(region);
+    }
+
+    // Creates the South Atlantic region.
+    static void CreateSouthAtlantic(Economy economy)
+    {
+        Region region = new Region("South Atlantic");
+
+        region.AddState(
+            new State("North Carolina", 750000, 40, 45, 25, 10));
+
+        region.AddState(
+            new State("South Carolina", 580000, 15, 85, 10, 0));
+
+        region.AddState(
+            new State("Georgia", 650000, 15, 90, 15, 10));
+
+        region.AddState(
+            new State("Florida Territory", 45000, 5, 30, 0, 0));
+
+        // The South Atlantic begins with cotton production.
+        // This supplies the starting textile mill in New England.
+        region.AddIndustry(
+            economy.CreateIndustry("Cotton Farm", 1));
+
+        economy.AddRegion(region);
+    }
+
+    // Creates the Old Northwest region.
+    static void CreateOldNorthwest(Economy economy)
+    {
+        Region region = new Region("Old Northwest");
+
+        region.AddState(
+            new State("Ohio", 1250000, 85, 0, 40, 80));
+
+        region.AddState(
+            new State("Indiana", 550000, 90, 0, 20, 60));
+
+        region.AddState(
+            new State("Illinois", 350000, 100, 0, 15, 70));
+
+        // The Old Northwest begins with wheat production
+        // to provide food for the national population.
+        region.AddIndustry(
+            economy.CreateIndustry("Wheat Farm", 1));
+
+        economy.AddRegion(region);
+    }
+
+    // Creates the Trans-Appalachia region.
+    static void CreateTransAppalachia(Economy economy)
+    {
+        Region region = new Region("Trans-Appalachia");
+
+        region.AddState(
+            new State("Kentucky", 750000, 65, 10, 35, 70));
+
+        region.AddState(
+            new State("Tennessee", 750000, 55, 35, 50, 60));
+
+        // This region begins without industries.
+        economy.AddRegion(region);
+    }
+
+    // Creates the Old Southwest region.
+    static void CreateOldSouthwest(Economy economy)
+    {
+        Region region = new Region("Old Southwest");
+
+        region.AddState(
+            new State("Alabama", 450000, 20, 95, 50, 45));
+
+        region.AddState(
+            new State("Mississippi", 300000, 15, 100, 5, 5));
+
+        region.AddState(
+            new State("Louisiana", 300000, 10, 70, 0, 0));
+
+        // This region begins without industries.
+        economy.AddRegion(region);
+    }
+
+    // Creates the Western Territories region.
+    static void CreateWesternTerritories(Economy economy)
+    {
+        Region region = new Region("Western Territories");
+
+        region.AddState(
+            new State("Missouri", 300000, 65, 10, 50, 40));
+
+        region.AddState(
+            new State("Arkansas Territory", 70000, 30, 40, 20, 15));
+
+        region.AddState(
+            new State("Michigan Territory", 150000, 40, 0, 50, 10));
+
+        region.AddState(
+            new State("Unorganized West", 50000, 80, 0, 30, 30));
+
+        // This region begins without industries.
+        economy.AddRegion(region);
     }
 }

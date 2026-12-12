@@ -1,20 +1,34 @@
+using System.Collections.Generic;
+
+// Represents a mining industry.
+// Inherits common attributes and methods from Industry.
+
 public class Mine : Industry
 {
-    private string _outputGood;
-
-    public Mine(string name, int level, decimal operatingCostPerLevel, int productionRate, string outputGood)
-        : base(name, level, operatingCostPerLevel, productionRate)
+    // Constructor receives the mine's information.
+    // The base keyword passes this information to
+    // the constructor in the parent Industry class.
+    public Mine(string name, string outputGood,
+        int level, int productionRate,
+        decimal operatingCost, decimal upgradeCost)
+        : base(name, outputGood, level, productionRate,
+            operatingCost, upgradeCost)
     {
-        _outputGood = outputGood;
     }
 
+    // Overrides the abstract production method in Industry.
+    // Mines produce mineral resources without consuming
+    // other commodities from the market.
     public override void Produce(Dictionary<string, Good> goods)
     {
-        goods[_outputGood].AddQuantity(GetMonthlyProduction());
-    }
+        // Retrieve the name of the mineral produced.
+        string outputGood = GetOutputGood();
 
-    public override string GetDisplayString()
-    {
-        return base.GetDisplayString() + $", mines {_outputGood}";
+        // Calculate production based on the mine's level.
+        int production = GetProduction();
+
+        // Find the commodity in the national market
+        // and add the newly produced resources.
+        goods[outputGood].Produce(production);
     }
 }
